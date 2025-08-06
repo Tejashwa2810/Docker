@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8
+    container_name: mysql_db_docker
+    environment:
+      MYSQL_ROOT_PASSWORD: Tej@2810
+      MYSQL_DATABASE: generaldb
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+    networks:
+      - springboot-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pTej@2810"]
+      timeout: 20s
+      retries: 10
+      interval: 10s
+      start_period: 40s
+
+  dockerservice:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tej2810/dockerservice:v2
+    container_name: dockerservice-app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/generaldb?allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Tej@2810
+    ports:
+      - "8081:8080"
+    networks:
+      - springboot-net
+    # Add restart policy
+    restart: unless-stopped
+
+networks:
+  springboot-net:
+    driver: bridge
